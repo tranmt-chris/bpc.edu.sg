@@ -134,6 +134,59 @@ for (const filename of ["bc.html", "visit.html"]) {
   if (updatedHtml !== html) updatedArchivedPages += 1;
 }
 
+
+/* Generate the production sitemap and canonical URLs from the built public
+ * pages, so new pages are discovered without maintaining a second page list.
+ * Archived pages and the enquiry confirmation page are not search targets. */
+const siteOrigin = "https://bpc.edu.sg";
+const archivePages = new Set(["bc.html", "visit.html"]);
+const sitemapUrls = [];
+const organisation = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": siteOrigin + "/#website",
+      "url": siteOrigin + "/",
+      "name": "Buddhist and Pali College of Singapore",
+      "alternateName": "BPC"
+    },
+    {
+      "@type": "EducationalOrganization",
+      "@id": siteOrigin + "/#college",
+      "url": siteOrigin + "/",
+      "name": "Buddhist and Pali College of Singapore",
+      "logo": siteOrigin + "/images/bpclogo2x2a.png"
+    }
+  ]
+};
+for (const filename of (await readdir(outputDirectory)).filter((name) => name.endsWith(".html")).sort()) {
+  if (archivePages.has(filename)) continue;
+  const pathname = resolve(outputDirectory, filename);
+  const html = await readFile(pathname, "utf8");
+  if (/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/i.test(html)) continue;
+  const url = siteOrigin + "/" + (filename === "index.html" ? "" : encodeURIComponent(filename));
+  const metadata = [
+    `  <link rel="canonical" href="${url}">`,
+    `  <meta property="og:url" content="${url}">`
+  ];
+  if (filename === "index.html") {
+    metadata.push(`  <script type="application/ld+json">${JSON.stringify(organisation)}</script>`);
+  }
+  if (!html.includes("</head>")) throw new Error(`Missing head element in ${filename}.`);
+  await writeFile(pathname, html.replace("</head>", metadata.join("\n") + "\n</head>"), "utf8");
+  sitemapUrls.push(url);
+}
+if (!sitemapUrls.includes(siteOrigin + "/")) throw new Error("Sitemap is missing the homepage.");
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...sitemapUrls.map((url) => `  <url><loc>${url}</loc></url>`),
+  "</urlset>",
+  ""
+].join("\n");
+await writeFile(resolve(outputDirectory, "sitemap.xml"), sitemap, "utf8");
+
 console.log(
   `Generated ${Object.keys(peoplePages).length + 12 + Object.keys(resourcePages).length + Object.keys(contactPages).length} structured pages in ${outputDirectory}; updated ${updatedArchivedPages} archived page(s).`
 );

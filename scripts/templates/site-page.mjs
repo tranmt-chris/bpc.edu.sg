@@ -48,7 +48,9 @@ export function renderSitePage({
   revampVersion = "20260830-home-emails",
   additionalHead = ""
 }) {
-  const safeTitle = escapeAttribute(title);
+  const siteName = "Buddhist and Pali College of Singapore";
+  const pageTitle = title === "Home" ? siteName : `${title} | ${siteName}`;
+  const safeTitle = escapeAttribute(pageTitle);
   const safeDescription = escapeAttribute(description);
 
   return `<!DOCTYPE html>
@@ -56,11 +58,11 @@ export function renderSitePage({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BPC | ${safeTitle}</title>
+  <title>${safeTitle}</title>
   <meta name="description" content="${safeDescription}">
-  <meta property="og:title" content="BPC | ${safeTitle}">
+  <meta property="og:title" content="${safeTitle}">
   <meta property="og:description" content="${safeDescription}">
-  <meta property="og:image" content="images/bpclogo2x2a.png">
+  <meta property="og:image" content="https://bpc.edu.sg/images/bpclogo2x2a.png">
   <meta property="og:site_name" content="Buddhist and Pali College of Singapore">
   <meta property="og:type" content="website">
 ${additionalHead ? `  ${additionalHead}\n` : ""}  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
